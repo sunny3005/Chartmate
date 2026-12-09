@@ -1,0 +1,42 @@
+﻿ProjectFamily,Status,Title,Action
+Anthem Family,,Secondary IDs,"Gender, Age, SSN"
+Anthem Family,,Last Name Mismatch,Member Validate
+Anthem Family,,✅ Need to check gender ,Put the Gender Mismatch comment
+Anthem Family,,DOB Missing + No Secondary ID,Put the Secondary ID Mismatch comment
+Anthem Family,, Need to check  Middle Initial,Middle Intial Mismatch
+Anthem Family,,Any Name Missing,Mark Patient Name Missing comment
+Anthem Family,,✅  Verify DOS and Continuous pages carefully,Verify carefully
+Anthem Family,,DOB in Insurance Field with Self,We can Pass
+,,,
+VNSNY FAMILY,,❌ Do not use identifiers other than Patient Name and DOB,
+VNSNY FAMILY,,✅ Need to check gender ,
+VNSNY FAMILY,,✅DOB Mismatch - Day +1/-1 we can pass,Member Validate
+VNSNY FAMILY,,✅  Verify DOS and Continuous pages carefully,
+VNSNY FAMILY,,✅ Middle Initial differences are acceptable,
+,,,
+CIGNA FAMILY,,❌ Do not use identifiers other than Patient Name and DOB,
+CIGNA FAMILY,,✅DOB Mismatch - Date  Transpose we can pass,Member Validate
+CIGNA FAMILY,,✅  Verify DOS and Continuous pages carefully,
+CIGNA FAMILY,,✅ Middle Initial differences are acceptable,
+CIGNA FAMILY,,No Need to check gender ,
+,,,
+CAMBIA FAMILY,,❌ Do not use identifiers other than Patient Name and DOB,
+CAMBIA FAMILY,,✅ Need to check gender ,
+CAMBIA FAMILY,,✅ Middle Initial differences are acceptable,
+CAMBIA FAMILY,,✅ Verify DOS and continous page carefully,
+,,,
+Wellmed 1LR FAMILY,,❌ Do not use identifiers other than Patient Name and DOB,
+Wellmed 1LR FAMILY,,✅ Need to check gender ,
+Wellmed 1LR FAMILY,,✅ Middle Initial differences are acceptable,
+Wellmed 1LR FAMILY,,"⚠ For DOB Missing, apply DOB Missing rule only",
+Wellmed 1LR FAMILY,,⚠ Do not verify DOS,
+Wellmed 1LR FAMILY,,⚠ Review continuous pages carefully,
+,,,
+,,,
+Wellmed BH FAMILY,,❌ Do not use identifiers other than Patient Name and DOB,
+Wellmed BH FAMILY,,✅ Need to check gender ,
+Wellmed BH FAMILY,,✅ need to check Middle intital ,
+Wellmed BH FAMILY,, if we have name and dob in any  one page either auto validate/manual   we can pass,Member Validate
+Wellmed BH FAMILY,,"⚠ For DOB Missing, apply DOB Missing rule only",
+Wellmed BH FAMILY,,⚠ Do not verify DOS,
+Wellmed BH FAMILY,,⚠ Review continuous pages carefully,

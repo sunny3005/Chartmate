@@ -1,0 +1,6 @@
+id,title,description,color
+,Anthem Project ,make sure from effectiv date:12/8/2026 mark invoice as MV,#22c55e
+,Last Name Rules,Updated Anthem mismatch handling,#3b82f6
+,DOB Validation,Review DOB against chart details,#f59e0b
+,Secondary IDs,Check SSN and Age when DOB mismatch,#8b5cf6
+,Chart Review Tip,Verify DOS and continuous pages carefully,#ef4444
