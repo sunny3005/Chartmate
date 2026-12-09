@@ -291,6 +291,12 @@ h1#title{font-size:15px;font-weight:500;opacity:.85;margin:0}
 .upd{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .upd p{margin:2px 0 0;color:var(--muted)}
 .status-dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px}
+.helpsub{margin:0 0 10px;color:var(--muted)}
+.helpsteps{padding-left:20px;margin:0 0 10px}
+.helpsteps li{margin-bottom:8px}
+.helpsteps ul{margin:5px 0 0;padding-left:18px}
+.helptip{background:var(--soft);border-radius:8px;padding:10px 12px;margin:0;font-size:13px;line-height:1.7}
+dialog.help{width:min(560px,94vw)}
 /* tidier panels */
 .kbd{margin:-6px 0 12px;font-size:12px;color:var(--muted)}
 .kbd summary{cursor:pointer;width:max-content}
@@ -310,6 +316,7 @@ h1#title{font-size:15px;font-weight:500;opacity:.85;margin:0}
     <h1 id="title">Member Validation Process</h1>
   </div>
   <div class="greet" hidden><span id="greetIcon" aria-hidden="true"></span><span><strong id="greetText"></strong><small id="greetWish"></small></span></div>
+  <button id="helpBtn" type="button" class="themebtn" title="How to use this tool">👁 <span class="bt">How to use</span></button>
   <button id="bell" type="button" class="themebtn" aria-expanded="false" aria-controls="updPanel" title="What's new">🔔 <span class="bt">What's new</span> <i id="bellN" class="bn"></i></button>
   
   <button id="themeBtn" type="button" class="themebtn"></button>
@@ -359,6 +366,25 @@ h1#title{font-size:15px;font-weight:500;opacity:.85;margin:0}
 <footer><span id="footNote"></span><button type="button" id="updateBtn" class="linkbtn">⚙️ Update data</button></footer>
 
 <dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<dialog id="helpDlg" class="help" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">👁 How to use ChartMate</h2>
+  <p class="helpsub">Find the right outcome and comment for a chart in a few clicks.</p>
+  <ol class="helpsteps">
+    <li><b>Pick your project key</b> from the dropdown at the top.</li>
+    <li><b>Quick Recap</b> shows the key points for that project. Read it first.</li>
+    <li><b>Decision &amp; Scenarios</b> tab:
+      <ul>
+        <li><b>Decision Finder:</b> click what is wrong (for example First Name Missing), answer the follow-up questions, and you get <b>PASS / HOLD / FLAG</b> with the comment.</li>
+        <li><b>Scenarios:</b> search or browse the list, then click one to see its result and comment.</li>
+      </ul></li>
+    <li><b>Copy the comment</b> with the Copy button. Tick <i>Auto-copy comment</i> to copy it automatically.</li>
+    <li>Click <b>Next chart</b> (or press <kbd>Esc</kbd>) to start again.</li>
+  </ol>
+  <p class="helptip">🔔 <b>What's new</b> lists the latest project changes. Check it at the start of your shift.<br>
+  ⌨ Faster: number keys choose, <kbd>Backspace</kbd> undoes, <kbd>/</kbd> searches.<br>
+  ❓ Not sure about a result? Ask your TL.</p>
+  <div class="row"><button type="button" class="btn" id="helpClose">Got it</button></div>
+</dialog>
 <div id="toast" role="status"></div>
 
 </template>
@@ -1022,6 +1048,10 @@ function renderUpdates(data){
   n.textContent=data.length; n.hidden=!data.length;
   const e=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   p.innerHTML='<h2>What\'s new</h2>'+(data.length?data.map(u=>`<div class="upd"><span class="status-dot" style="background:${e(u.color)}"></span><div><strong>${e(u.title)}</strong><p>${e(u.description)}</p></div></div>`).join(''):'<p class="empty">No updates.</p>');
+  const hd=document.getElementById('helpDlg');
+  document.getElementById('helpBtn').onclick=()=>hd.showModal();
+  document.getElementById('helpClose').onclick=()=>hd.close();
+  hd.addEventListener('click',ev=>{if(ev.target===hd)hd.close()});
   bell.onclick=()=>{p.hidden=!p.hidden;bell.setAttribute('aria-expanded',!p.hidden)};
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape')p.hidden=true});
   document.addEventListener('click',ev=>{if(!p.hidden&&!p.contains(ev.target)&&!bell.contains(ev.target))p.hidden=true});
