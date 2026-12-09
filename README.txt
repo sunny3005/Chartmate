@@ -9,7 +9,7 @@ CONTENTS
   2. Files in this folder
   3. For users: how to open and use the guide
   4. For the next owner: how to update (step by step)
-  5. The four CSV files
+  5. The five CSV files
   6. Common changes (examples)
   7. Password
   8. Check before sharing
@@ -44,6 +44,7 @@ Projects at the time of writing (Anthem Family):
       recap.csv                     quick recap points
       scenarios.csv                 scenario guide
       rules.csv                     decision finder rules
+      updates.csv                   notices shown under "What's new"
 
 IMPORTANT: changing a CSV file does NOT change the website by itself.
 You must run "Update data" (section 4).
@@ -64,6 +65,7 @@ Useful features:
   - Name + DOB > "Other Scenarios" opens the Decision Finder.
   - A "check DOB based" result has a button to the DOB scenarios.
   - Dark / Light button at the top.
+  - "What's new" button at the top lists every row of updates.csv.
 
 
 4. FOR THE NEXT OWNER: HOW TO UPDATE
@@ -80,7 +82,7 @@ You need: Microsoft Edge, Excel, and the password.
   STEP 6  Scroll to the bottom and click "Update data".
   STEP 7  Enter the password and click Unlock.
   STEP 8  Click "Choose Files". Open the data folder, hold Ctrl, click
-          ALL FOUR CSV files, then click Open.
+          ALL FIVE CSV files, then click Open.
   STEP 9  A new HTML file is created. Save it in Final_Guide with the
           name Project_Procedure_Guides.html and choose "Yes" to
           replace the old file.
@@ -92,14 +94,14 @@ You need: Microsoft Edge, Excel, and the password.
           automatically.
 
 
-5. THE FOUR CSV FILES
+5. THE FIVE CSV FILES
 ---------------------------------------------------------------------
 General rules
   - Do not rename, remove or move columns.
   - Add new rows below the existing rows.
   - Spell the family name the same way in all four files.
     (Capital letters do not matter.)
-  - Always select all four files when updating, even if only one
+  - Always select all five files when updating, even if only one
     changed.
 
 A) families.csv  (one row for each project key)
@@ -162,6 +164,15 @@ D) rules.csv  (one row for each combination of answers)
    For Middle Initial Mismatch, the middle name question is not asked.
 
 
+E) updates.csv  (one row for each notice, shown in file order)
+     id              not used, leave blank
+     title           short heading
+     description     the message
+     color           dot colour, for example #22c55e
+   Every row is listed under the "What's new" button at the top.
+   A row with both title and description blank is skipped.
+
+
 6. COMMON CHANGES
 ---------------------------------------------------------------------
 Add a key to Anthem Family
@@ -218,7 +229,7 @@ If there is a mistake, "No file was created" is shown and your current
 website stays as it is.
 
   "Please also select: ..."
-        Select all four CSV files together. Keep their exact names.
+        Select all five CSV files together. Keep their exact names.
   "family ... is not listed in families.csv"
         Spelling differs, or the family is missing from families.csv.
   "project key ... is listed twice"
