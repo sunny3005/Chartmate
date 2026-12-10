@@ -66,6 +66,9 @@ Useful features:
   - A "check DOB based" result has a button to the DOB scenarios.
   - Dark / Light button at the top.
   - "What's new" button at the top lists every row of updates.csv.
+  - "Ask ChartMate" button (bottom right) is a guided assistant. It walks
+    through the same questions with buttons, or finds a scenario from typed
+    words. It does not use AI; every answer comes from the CSV rules.
 
 
 4. FOR THE NEXT OWNER: HOW TO UPDATE

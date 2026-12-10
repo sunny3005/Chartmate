@@ -297,6 +297,29 @@ h1#title{font-size:15px;font-weight:500;opacity:.85;margin:0}
 .helpsteps ul{margin:5px 0 0;padding-left:18px}
 .helptip{background:var(--soft);border-radius:8px;padding:10px 12px;margin:0;font-size:13px;line-height:1.7}
 dialog.help{width:min(560px,94vw)}
+/* assistant */
+.botfab{position:fixed;right:20px;bottom:48px;z-index:45;background:var(--brand);color:var(--on);border:0;border-radius:999px;padding:12px 18px;font-weight:700;box-shadow:0 8px 24px #0004}
+.bot{position:fixed;right:20px;bottom:48px;z-index:46;width:min(400px,calc(100vw - 24px));height:min(560px,calc(100vh - 80px));display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 48px #0005;overflow:hidden}
+.bot[hidden]{display:none!important}
+.bot header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;background:#0c2444;color:#fff}
+.bot header small{display:block;font-size:11.5px;opacity:.8}
+.bot header button{background:none;border:0;color:#fff;font-size:18px;padding:4px 8px}
+.botlog{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.msg{max-width:92%;padding:9px 12px;border-radius:12px;line-height:1.4;overflow-wrap:anywhere}
+.msg.them{background:var(--card);border:1px solid var(--line);align-self:flex-start}
+.msg.me{background:var(--brand);color:var(--on);align-self:flex-end}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{background:var(--card);border:1px solid var(--brand);color:var(--brand);border-radius:999px;padding:5px 12px;font-weight:600;font-size:13px}
+.chips button:hover{background:var(--soft)}
+.chips button.alt{border-color:var(--line);color:var(--muted)}
+.rcard{margin-top:6px;border-radius:10px;padding:10px 12px;background:var(--bg-c);color:var(--c)}
+.rcard .v{font-size:22px;font-weight:700}
+.rcard dl{margin:6px 0 0;color:var(--ink);font-size:13px}
+.msg .warn{margin-top:8px}
+.botform{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--card)}
+.botform input{flex:1;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.botnote{margin:0;padding:0 12px 8px;font-size:11.5px;color:var(--muted);background:var(--card)}
+@media(max-width:700px){.botfab .bt{display:none}.botfab{bottom:44px}.bot{right:12px;bottom:44px}}
 /* tidier panels */
 .kbd{margin:-6px 0 12px;font-size:12px;color:var(--muted)}
 .kbd summary{cursor:pointer;width:max-content}
@@ -365,6 +388,13 @@ dialog.help{width:min(560px,94vw)}
 
 <footer><span id="footNote"></span><button type="button" id="updateBtn" class="linkbtn">⚙️ Update data</button></footer>
 
+<button id="botFab" type="button" class="botfab" aria-controls="bot" aria-expanded="false" title="Ask ChartMate">💬 <span class="bt">Ask ChartMate</span></button>
+<section id="bot" class="bot" role="dialog" aria-label="ChartMate assistant" hidden>
+  <header><div><strong>ChartMate Assistant</strong><small>Guided help · answers come from your project rules</small></div><button type="button" id="botClose" aria-label="Close assistant">✕</button></header>
+  <div id="botLog" class="botlog" aria-live="polite"></div>
+  <form id="botForm" class="botform"><input id="botIn" type="text" autocomplete="off" placeholder="Type a scenario, e.g. last name mismatch" aria-label="Type a scenario"><button type="submit" class="btn">Send</button></form>
+  <p class="botnote">Type the scenario, never member details.</p>
+</section>
 <dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
 <dialog id="helpDlg" class="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">👁 How to use ChartMate</h2>
@@ -380,7 +410,8 @@ dialog.help{width:min(560px,94vw)}
     <li><b>Copy the comment</b> with the Copy button. Tick <i>Auto-copy comment</i> to copy it automatically.</li>
     <li>Click <b>Next chart</b> (or press <kbd>Esc</kbd>) to start again.</li>
   </ol>
-  <p class="helptip">🔔 <b>What's new</b> lists the latest project changes. Check it at the start of your shift.<br>
+  <p class="helptip">💬 <b>Ask ChartMate</b> (bottom right) walks you through the same questions with buttons, or finds a scenario from the words you type.<br>
+  🔔 <b>What's new</b> lists the latest project changes. Check it at the start of your shift.<br>
   ⌨ Faster: number keys choose, <kbd>Backspace</kbd> undoes, <kbd>/</kbd> searches.<br>
   ❓ Not sure about a result? Ask your TL.</p>
   <div class="row"><button type="button" class="btn" id="helpClose">Got it</button></div>
@@ -766,8 +797,120 @@ if(match){
     addEventListener("hashchange", ()=>{ if(P?.info.id!==keyInAddress()) select(keyInAddress(), "recap") });
   }
 
+
+  /* ---------- assistant: guided help, no AI. Every answer comes from the project rules ---------- */
+  let updatesList = [];
+  const bot = (() => {
+    const log = () => $("#botLog");
+    let main = null, ans = {};
+    const STOP = new Set("a an the is are was be to of for in on at and or if do does did i we you my me what how which when where who with this that it can should please tell show want need find get".split(" "));
+    const norm = t => t.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(w => w && !STOP.has(w))
+      .map(w => w === "firstname" ? "first name" : w === "lastname" ? "last name" : w === "middlename" ? "middle name" : w)
+      .join(" ").split(" ").map(w => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
+    const say = (html, chips = [], who = "them") => {
+      const m = document.createElement("div"); m.className = "msg " + who;
+      m.innerHTML = html;
+      if (chips.length) {
+        const c = document.createElement("div"); c.className = "chips";
+        chips.forEach(([label, fn, alt]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (alt) b.className = "alt"; b.onclick = () => { fn() }; c.append(b) });
+        m.append(c);
+      }
+      log().append(m); log().scrollTop = log().scrollHeight; return m;
+    };
+    const me = t => say(esc(t), [], "me");
+    const home = () => [["Start over", start, true]];
+    const resultCard = (r, extra = []) => {
+      const dobOnly = isCheckDob(r) && r.outcome === "unset";
+      let comment = r.comment, special = "";
+      const mt = (r.comment || "").match(/^(.+?)\((.+)\)$/);
+      if (mt) { comment = mt[1].trim(); special = mt[2].trim(); }
+      const kind = dobOnly ? "review" : r.outcome;
+      const rows = [["Comment", comment + (special ? " (" + special + ")" : "")], ["Encounter", LABEL[r.enc] || r.enc || "-"], ["Chart", LABEL[r.chart] || r.chart || "-"], ["Reason", r.reason || "-"]];
+      return `<div class="rcard ${esc(kind)}"><div class="v">${dobOnly ? "CHECK DOB" : esc(LABEL[kind] || kind)}</div><dl>${rows.map(([a, b]) => `<div><b>${a}:</b> ${esc(b)}</div>`).join("")}</dl></div>` + (r.note ? `<div class="warn">⚠️ ${esc(r.note)}</div>` : "");
+    };
+    function showResult(r, label) {
+      const dob = isCheckDob(r);
+      const chips = [["📋 Copy comment", () => copy(r.comment)]];
+      if (dob) chips.push(["📅 DOB scenarios", () => listScenarios(P.guide.filter(g => g.type === "DOB"), "DOB scenarios")]);
+      chips.push(["Next chart ↻", start, false]);
+      say((label ? `<b>${esc(label)}</b>` : "") + resultCard(r), chips);
+      if (!r.note && !dob && autoCopy()) copy(r.comment);
+    }
+    function showScenario(g) { showResult({ ...g }, g.name); }
+    function listScenarios(list, title) {
+      if (!list.length) return say("I could not find any.", home());
+      say(`${esc(title)}: choose one`, [...list.slice(0, 8).map(g => [g.name, () => { me(g.name); showScenario(g) }]), ...home()]);
+    }
+    function pickProject(id) {
+      select(id, "work"); main = null; ans = {};
+      say(`Project <b>${esc(P.info.id)}</b> · ${esc(P.info.name)}. What is the issue?`, issueChips());
+    }
+    const issueChips = () => [...P.mains.map(m => [m, () => { me(m); chooseMain(m) }]), ["Quick recap", () => { me("Quick recap"); recap() }, true], ["What's new", () => { me("What's new"); news() }, true]];
+    function chooseMain(m) { main = m; ans = {}; ask(); }
+    const next = () => P.questions[main].find(k => !ans[k]);
+    function ask() {
+      const q = next();
+      if (q) return say(`${Q[q]}?`, [...ANSWERS.map(v => [v, () => { me(v); ans[q] = v; ask() }]), ["Back", () => { delete ans[P.questions[main].filter(k => ans[k]).pop()]; if (!P.questions[main].some(k => ans[k])) { main = null; say("What is the issue?", issueChips()) } else ask() }, true]]);
+      const r = P.rules.find(x => x.main === main && P.questions[main].every(k => x[k] === ans[k]));
+      if (!r) return say(`<div class="rcard unset"><div class="v">NO RULE</div></div><div class="warn">⚠️ There is no rule for this combination. Please escalate before deciding.</div>`, home());
+      showResult(r, main);
+    }
+    function recap() {
+      say(P.recap.length ? P.recap.map(([, icon, t, x]) => `${esc(icon)} <b>${esc(t)}</b>: ${esc(x)}`).join("<br>") : "No recap points for this project.", home());
+    }
+    function news() {
+      const list = updatesList.filter(u => u.title || u.description);
+      say(list.length ? list.map(u => `• <b>${esc(u.title)}</b>: ${esc(u.description)}`).join("<br>") : "There are no updates.", home());
+    }
+    function chooseProjectChips(list) { return list.map(p => [`${p.id} · ${p.name}`, () => { me(p.id); pickProject(p.id) }]); }
+    function projectHelp() { say("Which project key are you working on? Choose one, or type the key or family name.", chooseProjectChips(registry.slice(0, 12)).concat(registry.length > 12 ? [["Show all keys…", () => say("All project keys:", chooseProjectChips(registry))]] : [])); }
+    function start() {
+      main = null; ans = {};
+      if (!P) return projectHelp();
+      say(`What is the issue for <b>${esc(P.info.id)} · ${esc(P.info.name)}</b>?`, [...issueChips(), ["Change project", () => { me("Change project"); projectHelp() }, true]]);
+    }
+    function search(text) {
+      const t = norm(text), raw = text.toLowerCase();
+      if (/^(new|start over|restart|reset|next)/.test(raw)) return start();
+      if (/what.?s new|update/.test(raw)) return news();
+      if (/recap/.test(raw)) return P ? recap() : projectHelp();
+      if (/change project|other project/.test(raw)) return projectHelp();
+      // a project key or a family name in the text
+      const key = registry.find(p => raw.includes(p.id));
+      if (key) return pickProject(key.id);
+      const fam = registry.filter(p => t.some(w => w.length > 3 && p.name.toLowerCase().includes(w) && !["name", "family", "missing", "mismatch", "match"].includes(w)));
+      if (fam.length && !P) return say("Which project key?", chooseProjectChips(fam.slice(0, 12)));
+      if (!P) { say("Please choose the project first.", []); return projectHelp(); }
+      if (!t.length) return start();
+      const score = h => { const hay = norm(h); return t.filter(w => hay.includes(w)).length / t.length; };
+      const mainHit = P.mains.map(m => [m, score(m)]).filter(([, s]) => s >= 0.99 || (s >= .6 && t.length > 2)).sort((a, b) => b[1] - a[1])[0];
+      const hits = P.guide.map(g => [g, Math.max(score(g.name), (score(g.name + " " + g.comment + " " + (g.reason || "")) * .85))])
+        .filter(([, s]) => s >= 0.6).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([g]) => g);
+      if (!mainHit && !hits.length) return say("I could not find that in this project's guide. Choose a button, or try words like “nickname”, “DOB missing” or “middle initial”.", [...issueChips().slice(0, P.mains.length), ...home()]);
+      const chips = [];
+      if (mainHit) chips.push([`Walk me through: ${mainHit[0]}`, () => { me(mainHit[0]); chooseMain(mainHit[0]) }]);
+      hits.forEach(g => chips.push([g.name, () => { me(g.name); showScenario(g) }]));
+      chips.push(...home());
+      say("Here is what I found. Choose one:", chips);
+    }
+    function open() {
+      $("#bot").hidden = false; $("#botFab").hidden = true; $("#botFab").setAttribute("aria-expanded", "true");
+      if (!log().children.length) { say("Hi! I can walk you through a decision, or find a scenario from the words you type. I don't use AI: every answer comes from your project rules."); start(); }
+      $("#botIn").focus();
+    }
+    function close() { $("#bot").hidden = true; $("#botFab").hidden = false; $("#botFab").setAttribute("aria-expanded", "false"); $("#botFab").focus(); }
+    function init() {
+      $("#botFab").onclick = open; $("#botClose").onclick = close;
+      $("#botForm").onsubmit = e => { e.preventDefault(); const v = $("#botIn").value.trim(); if (!v) return; $("#botIn").value = ""; me(v); search(v); };
+      // keys typed here must not trigger the page's own shortcuts (number keys, Esc, Backspace)
+      $("#bot").addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") close(); });
+    }
+    return { init };
+  })();
+
   return {
     greetingFor,
+    setUpdates(u){ updatesList=u },
     addProject(id, data){ loaded[id]=data },
     start(config, projects){
       site=config; registry=projects;
@@ -778,7 +921,7 @@ if(match){
       $("#keys").innerHTML = '<option value="" disabled selected>Select project key</option>'
         + registry.map(p=>`<option value="${esc(p.id)}">${esc(p.id)} · ${esc(p.name)}</option>`).join("");
       setTheme(store.get("vg-theme", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-      showGreeting(); bind();
+      showGreeting(); bind(); bot.init();
       // the key in the address, else the one used last time, opens ready to work;
       // otherwise the user chooses
       const wanted=[keyInAddress(), store.get("vg-key")].find(id=>registry.some(p=>p.id===id));
@@ -1045,6 +1188,7 @@ function renderUpdates(data){
   const p=document.getElementById('updPanel'),bell=document.getElementById('bell'),n=document.getElementById('bellN');
   if(!p) return;
   data=data.filter(u=>u.title||u.description);   // skip only completely empty rows
+  App.setUpdates(data);
   n.textContent=data.length; n.hidden=!data.length;
   const e=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   p.innerHTML='<h2>What\'s new</h2>'+(data.length?data.map(u=>`<div class="upd"><span class="status-dot" style="background:${e(u.color)}"></span><div><strong>${e(u.title)}</strong><p>${e(u.description)}</p></div></div>`).join(''):'<p class="empty">No updates.</p>');
