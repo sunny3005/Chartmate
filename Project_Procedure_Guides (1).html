@@ -495,6 +495,7 @@ const App = (() => {
     $("#views").hidden=false;
     renderRecap(); clearChart();
     showView(view);
+    bot.sync();
   }
   // the address can name a project key (file.html#/2001260596)
   const keyInAddress=()=>location.hash.replace(/^#\/?/,"").split("/")[0];
@@ -852,13 +853,10 @@ if(match){
     }
     const catChips = () => Object.entries(P.categories).filter(([k]) => k !== "ALL").map(([k, v]) =>
       [`${v} (${P.guide.filter(g => g.type === k).length})`, () => { me(v); listScenarios(P.guide.filter(g => g.type === k), v) }]);
-    function pickProject(id) {
-      select(id, "work"); main = null; ans = {};
-      say(`Project <b>${esc(P.info.id)}</b> · ${esc(P.info.name)}. What is the issue?`, issueChips());
-    }
     const issueChips = () => ["§Walk me through", ...P.mains.map(m => [m, () => { me(m); chooseMain(m) }]),
       "§Browse scenarios", ...catChips(), ["All (" + P.guide.length + ")", () => { me("All scenarios"); listScenarios(P.guide, "All scenarios") }, true],
       "§More", ["Quick recap", () => { me("Quick recap"); recap() }, true], ["What's new", () => { me("What's new"); news() }, true]];
+    const needProject = () => say("Please choose your <b>project key</b> in the dropdown at the top first. I will follow it.", [["Go to project key ↑", () => $("#keys").focus()]]);
     function chooseMain(m) { main = m; ans = {}; ask(); }
     const next = () => P.questions[main].find(k => !ans[k]);
     function ask() {
@@ -875,30 +873,24 @@ if(match){
       const list = updatesList.filter(u => u.title || u.description);
       say(list.length ? list.map(u => `• <b>${esc(u.title)}</b>: ${esc(u.description)}`).join("<br>") : "There are no updates.", home());
     }
-    function chooseProjectChips(list) { return list.map(p => [`${p.id} · ${p.name}`, () => { me(p.id); pickProject(p.id) }]); }
-    function projectHelp() { say("Which project key are you working on? Choose one, or type the key or family name.", chooseProjectChips(registry.slice(0, 12)).concat(registry.length > 12 ? [["Show all keys…", () => say("All project keys:", chooseProjectChips(registry))]] : [])); }
     function start() {
       main = null; ans = {};
-      if (!P) return projectHelp();
-      say(`What is the issue for <b>${esc(P.info.id)} · ${esc(P.info.name)}</b>?`, [...issueChips(), ["Change project", () => { me("Change project"); projectHelp() }, true]]);
+      if (!P) return needProject();
+      say(`What is the issue for <b>${esc(P.info.id)} · ${esc(P.info.name)}</b>?`, issueChips());
     }
     function search(text) {
       const t = norm(text), raw = text.toLowerCase();
       if (/^(new|start over|restart|reset|next)/.test(raw)) return start();
       if (/what.?s new|update/.test(raw)) return news();
-      if (/recap/.test(raw)) return P ? recap() : projectHelp();
-      if (/change project|other project/.test(raw)) return projectHelp();
+      if (!P) return needProject();
+      if (/recap/.test(raw)) return recap();
+      if (/change project|other project/.test(raw) || registry.some(p => raw.includes(p.id) && p.id !== P.info.id))
+        return say("To change the project, use the <b>project key</b> dropdown at the top. I follow it automatically.", [["Go to project key ↑", () => $("#keys").focus()]]);
       if (P) {
         const cat = Object.entries(P.categories).find(([k, v]) => k !== "ALL" && new RegExp("^(show |list |browse |all )*" + v.toLowerCase().replace(/[+]/g, "\\+") + "( scenarios?)?$").test(raw.trim()));
         if (cat) return listScenarios(P.guide.filter(g => g.type === cat[0]), cat[1]);
         if (/^(show |list |browse )?(all )?scenarios?$/.test(raw.trim())) return listScenarios(P.guide, "All scenarios");
       }
-      // a project key or a family name in the text
-      const key = registry.find(p => raw.includes(p.id));
-      if (key) return pickProject(key.id);
-      const fam = registry.filter(p => t.some(w => w.length > 3 && p.name.toLowerCase().includes(w) && !["name", "family", "missing", "mismatch", "match"].includes(w)));
-      if (fam.length && !P) return say("Which project key?", chooseProjectChips(fam.slice(0, 12)));
-      if (!P) { say("Please choose the project first.", []); return projectHelp(); }
       if (!t.length) return start();
       const score = h => { const hay = norm(h); return t.filter(w => hay.includes(w)).length / t.length; };
       const mainHit = P.mains.map(m => [m, score(m)]).filter(([, s]) => s >= 0.99 || (s >= .6 && t.length > 2)).sort((a, b) => b[1] - a[1])[0];
@@ -923,7 +915,13 @@ if(match){
       // keys typed here must not trigger the page's own shortcuts (number keys, Esc, Backspace)
       $("#bot").addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") close(); });
     }
-    return { init };
+    // the top project key changed: follow it
+    function sync() {
+      if (!log().children.length) return;
+      main = null; ans = {};
+      say(`Project changed to <b>${esc(P.info.id)} · ${esc(P.info.name)}</b>. What is the issue?`, issueChips());
+    }
+    return { init, sync };
   })();
 
   return {
