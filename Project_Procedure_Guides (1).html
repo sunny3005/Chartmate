@@ -311,10 +311,12 @@ dialog.help{width:min(560px,94vw)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{background:var(--card);border:1px solid var(--brand);color:var(--brand);border-radius:999px;padding:5px 12px;font-weight:600;font-size:13px}
 .chips button:hover{background:var(--soft)}
+.chead{flex:0 0 100%;font-size:11.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-top:4px}
 .chips button.alt{border-color:var(--line);color:var(--muted)}
 .rcard{margin-top:6px;border-radius:10px;padding:10px 12px;background:var(--bg-c);color:var(--c)}
 .rcard .v{font-size:22px;font-weight:700}
-.rcard dl{margin:6px 0 0;color:var(--ink);font-size:13px}
+.rcard dl{display:block;margin:6px 0 0;color:var(--ink);font-size:13.5px}
+.rcard dl div{margin:2px 0}
 .msg .warn{margin-top:8px}
 .botform{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--card)}
 .botform input{flex:1;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
@@ -812,7 +814,10 @@ if(match){
       m.innerHTML = html;
       if (chips.length) {
         const c = document.createElement("div"); c.className = "chips";
-        chips.forEach(([label, fn, alt]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (alt) b.className = "alt"; b.onclick = () => { fn() }; c.append(b) });
+        chips.forEach(item => {
+          if (typeof item === "string") { const h = document.createElement("div"); h.className = "chead"; h.textContent = item.replace(/^§/, ""); c.append(h); return; }
+          const [label, fn, alt] = item;
+          const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (alt) b.className = "alt"; b.onclick = () => { fn() }; c.append(b) });
         m.append(c);
       }
       log().append(m); log().scrollTop = log().scrollHeight; return m;
@@ -837,15 +842,23 @@ if(match){
       if (!r.note && !dob && autoCopy()) copy(r.comment);
     }
     function showScenario(g) { showResult({ ...g }, g.name); }
-    function listScenarios(list, title) {
+    const ICON = { pass: "✅", hold: "🔴", flag: "🟡", review: "🔵", unset: "⚪" };
+    function listScenarios(list, title, from = 0) {
       if (!list.length) return say("I could not find any.", home());
-      say(`${esc(title)}: choose one`, [...list.slice(0, 8).map(g => [g.name, () => { me(g.name); showScenario(g) }]), ...home()]);
+      const page = list.slice(from, from + 10), more = list.length > from + 10;
+      say(`<b>${esc(title)}</b> (${list.length}). Choose one:`, [
+        ...page.map(g => [`${ICON[g.outcome] || ""} ${g.name}${g.note ? " ⚠️" : ""}`, () => { me(g.name); showScenario(g) }]),
+        ...(more ? [["More…", () => listScenarios(list, title, from + 10), true]] : []), ...home()]);
     }
+    const catChips = () => Object.entries(P.categories).filter(([k]) => k !== "ALL").map(([k, v]) =>
+      [`${v} (${P.guide.filter(g => g.type === k).length})`, () => { me(v); listScenarios(P.guide.filter(g => g.type === k), v) }]);
     function pickProject(id) {
       select(id, "work"); main = null; ans = {};
       say(`Project <b>${esc(P.info.id)}</b> · ${esc(P.info.name)}. What is the issue?`, issueChips());
     }
-    const issueChips = () => [...P.mains.map(m => [m, () => { me(m); chooseMain(m) }]), ["Quick recap", () => { me("Quick recap"); recap() }, true], ["What's new", () => { me("What's new"); news() }, true]];
+    const issueChips = () => ["§Walk me through", ...P.mains.map(m => [m, () => { me(m); chooseMain(m) }]),
+      "§Browse scenarios", ...catChips(), ["All (" + P.guide.length + ")", () => { me("All scenarios"); listScenarios(P.guide, "All scenarios") }, true],
+      "§More", ["Quick recap", () => { me("Quick recap"); recap() }, true], ["What's new", () => { me("What's new"); news() }, true]];
     function chooseMain(m) { main = m; ans = {}; ask(); }
     const next = () => P.questions[main].find(k => !ans[k]);
     function ask() {
@@ -875,6 +888,11 @@ if(match){
       if (/what.?s new|update/.test(raw)) return news();
       if (/recap/.test(raw)) return P ? recap() : projectHelp();
       if (/change project|other project/.test(raw)) return projectHelp();
+      if (P) {
+        const cat = Object.entries(P.categories).find(([k, v]) => k !== "ALL" && new RegExp("^(show |list |browse |all )*" + v.toLowerCase().replace(/[+]/g, "\\+") + "( scenarios?)?$").test(raw.trim()));
+        if (cat) return listScenarios(P.guide.filter(g => g.type === cat[0]), cat[1]);
+        if (/^(show |list |browse )?(all )?scenarios?$/.test(raw.trim())) return listScenarios(P.guide, "All scenarios");
+      }
       // a project key or a family name in the text
       const key = registry.find(p => raw.includes(p.id));
       if (key) return pickProject(key.id);
@@ -886,7 +904,7 @@ if(match){
       const mainHit = P.mains.map(m => [m, score(m)]).filter(([, s]) => s >= 0.99 || (s >= .6 && t.length > 2)).sort((a, b) => b[1] - a[1])[0];
       const hits = P.guide.map(g => [g, Math.max(score(g.name), (score(g.name + " " + g.comment + " " + (g.reason || "")) * .85))])
         .filter(([, s]) => s >= 0.6).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([g]) => g);
-      if (!mainHit && !hits.length) return say("I could not find that in this project's guide. Choose a button, or try words like “nickname”, “DOB missing” or “middle initial”.", [...issueChips().slice(0, P.mains.length), ...home()]);
+      if (!mainHit && !hits.length) return say("I could not find that in this project's guide. Choose a button, or try words like “nickname”, “DOB missing” or “middle initial”.", [...issueChips(), ...home()]);
       const chips = [];
       if (mainHit) chips.push([`Walk me through: ${mainHit[0]}`, () => { me(mainHit[0]); chooseMain(mainHit[0]) }]);
       hits.forEach(g => chips.push([g.name, () => { me(g.name); showScenario(g) }]));
